@@ -1,6 +1,10 @@
 from sqlmodel import Session, select
+from sqlalchemy import text
 from models.ingrediente import Ingrediente
 from models.link import ProductoIngredienteLink
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class IngredienteService:
@@ -28,19 +32,26 @@ class IngredienteService:
         return ingrediente
 
     def delete(self, session: Session, id: int) -> dict:
-        ingrediente = session.get(Ingrediente, id)
-        if not ingrediente:
-            return {"success": False, "message": "Ingrediente no encontrado", "id": id}
+        try:
+            ingrediente = session.get(Ingrediente, id)
+            if not ingrediente:
+                return {"success": False, "message": "Ingrediente no encontrado", "id": id}
 
-        links = session.exec(
-            select(ProductoIngredienteLink).where(ProductoIngredienteLink.ingrediente_id == id)
-        ).all()
-        for link in links:
-            session.delete(link)
+            # Eliminar links con SQL directo (más confiable)
+            session.execute(
+                text("DELETE FROM producto_ingrediente_link WHERE ingrediente_id = :id"),
+                {"id": id}
+            )
 
-        session.delete(ingrediente)
-        session.commit()
-        return {"success": True, "message": f"Ingrediente '{ingrediente.nombre}' eliminado correctamente", "id": id}
+            session.delete(ingrediente)
+            session.commit()
+            
+            return {"success": True, "message": f"Ingrediente '{ingrediente.nombre}' eliminado correctamente", "id": id}
+            
+        except Exception as e:
+            logger.error(f"Error al eliminar ingrediente {id}: {str(e)}")
+            session.rollback()
+            return {"success": False, "message": f"Error al eliminar: {str(e)}", "id": id}
 
 
 ingrediente_service = IngredienteService()
