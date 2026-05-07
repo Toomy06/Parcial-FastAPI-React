@@ -1,8 +1,8 @@
 from fastapi import APIRouter, HTTPException, Depends
 from sqlmodel import Session
 from database import engine
-from models.schemas import CategoriaCreate
-import services.categoria_service as categoria_service
+from models.schemas.categoria_schema import CategoriaCreate
+from services.categoria_service import categoria_service
 
 router = APIRouter(prefix="/categorias", tags=["Categorias"])
 
